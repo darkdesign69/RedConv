@@ -73,7 +73,10 @@ jobs:
           java-version: 21
           cache: 'gradle'
 
-      - uses: android-actions/setup-android@v3
+      # The runner already ships the Android SDK, just accept the licenses so Gradle can download platforms
+      - name: Accept Android licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - run: bun install
 
