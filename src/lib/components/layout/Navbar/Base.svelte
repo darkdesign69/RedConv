@@ -11,6 +11,7 @@
 	} from "#lib/store/index.svelte";
 	import clsx from "clsx";
 	import {
+		FileTextIcon,
 		InfoIcon,
 		MoonIcon,
 		RefreshCwIcon,
@@ -48,6 +49,12 @@
 				pathname === "/convert/" || pathname === "/convert",
 			icon: RefreshCwIcon,
 			badge: files.files.length,
+		},
+		{
+			name: "PDF",
+			url: "/images-to-pdf",
+			activeMatch: (pathname) => pathname.startsWith("/images-to-pdf"),
+			icon: FileTextIcon,
 		},
 		{
 			name: m["navbar.settings"](),
