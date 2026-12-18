@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RedConv</string>
+    <string name="title_activity_main">RedConv</string>
+    <string name="package_name">sh.vert.app</string>
+    <string name="custom_url_scheme">sh.vert.app</string>
+</resources>
