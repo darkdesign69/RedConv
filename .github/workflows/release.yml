@@ -1,0 +1,86 @@
+name: Make Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag, for example v1.0.0'
+        required: true
+        default: 'v1.0.0'
+      prerelease:
+        description: 'Mark as pre-release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+
+      # Capacitor 9 CLI needs Node 24+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 21
+          cache: 'gradle'
+
+      - uses: android-actions/setup-android@v3
+
+      - run: bun install
+
+      - name: Build web app
+        env:
+          PUB_HOSTNAME: "vert.sh"
+          PUB_PLAUSIBLE_URL: ""
+          PUB_ENV: "production"
+          PUB_VERTD_URL: "https://vertd.vert.sh"
+          PUB_DISABLE_ALL_EXTERNAL_REQUESTS: "false"
+          PUB_DISABLE_FAILURE_BLOCKS: "false"
+          PUB_DONATION_URL: "https://donations.vert.sh"
+          PUB_STRIPE_KEY: "pk_live_51TlrPaFTPjkhEGBSu5Kwy5jJQYxcX5yUUHXiH5g7Xzvb0NKzDqbooc126HjlW35uUkfAgQN2ruEoCuyQynoxpKaA00ojFgQ116"
+        run: bun run build:native
+
+      - run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ inputs.tag }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Collect APK
+        run: |
+          set -e
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/RedConv-${{ inputs.tag }}.apk"
+          ls -lh out
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: RedConv ${{ inputs.tag }}
+          body: |
+            RedConv ${{ inputs.tag }}
+            Created by darkdesign69.
+            Works on any Android 10+ phone.
+          files: out/*.apk
+          prerelease: ${{ inputs.prerelease }}
+          draft: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
